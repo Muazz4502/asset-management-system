@@ -1,65 +1,94 @@
-# Fixed Asset Management System (FAMS)
+# FAMS — Fixed Asset Management System
 
-Track every laptop, monitor, chair, and dongle the company has bought,
-who has it, and when it was last seen. Replace the spreadsheet that
-stopped being accurate two quarters ago.
+> Track every laptop, monitor, chair, and dongle the company has
+> bought, who has it, where it is, and when it was last seen.
+> Replace the spreadsheet that stopped being accurate two quarters ago.
+
+## The audit-day story
+
+> "Is that monitor yours?" — IT, walking the floor, clipboard in hand,
+> Excel file from 2024 in the other.
+>
+> "I think so?" — Engineer, who got it from someone who left.
+>
+> "Cool. Sign here." — IT, eyes already glazed.
+
+Three weeks of that, twice a year. Everyone hates it. The spreadsheet
+is wrong by month two.
+
+That's what FAMS replaces.
 
 ## What it does
 
-- **Catalog** every fixed asset — category, vendor, purchase date,
-  warranty, value.
-- **Assign** assets to employees with a paper-trail history (who had
-  it before, when it was returned, in what condition).
-- **Audit** with periodic check-ins — flag missing items before the
-  finance team does.
-- **Depreciate** automatically based on configurable schedules per
-  category.
-- **Report** — total asset value, depreciation curves, top-10 stuff
-  that's about to fall out of warranty.
+- **Catalog**: every fixed asset gets a row — category, vendor,
+  purchase date, warranty end, value, condition.
+- **Assign**: hand it to an employee. The history is permanent. Who
+  had it before, when it came back, in what shape.
+- **Audit**: schedule periodic check-ins. Employees confirm "yep, still
+  have my laptop" via a one-click link. Things that go unconfirmed
+  surface to IT before finance asks.
+- **Depreciate**: configurable schedules per category. Laptops on a
+  3-year curve. Furniture on 7. Reports run themselves.
+- **Report**: total asset value, depreciation curves, the top 10
+  things about to fall out of warranty.
 
 ## Stack
 
-- **Backend:** FastAPI · SQLAlchemy · SQLite (or Postgres in prod)
-- **Frontend:** React · TypeScript · Vite · Tailwind · TanStack Query
-- **Auth:** JWT, role-based (admin / IT / employee)
+- **Backend** — FastAPI · SQLAlchemy · SQLite (or Postgres in prod)
+- **Frontend** — React · TypeScript · Vite · Tailwind · TanStack Query
+- **Auth** — JWT, role-based: admin / IT / employee
 
-## Quick start
+## Spinning it up
 
-One command spins up both halves:
+One command brings up both halves:
 
 ```bash
 cd fams
 ./start.sh
 ```
 
-That installs deps if needed, brings up the FastAPI backend on `:8000`
-(API docs at `/docs`), and the Vite frontend on `:5173`. Default
-admin login is in `start.sh` — change it on first run.
+```
+🚀 Starting FAMS...
+📦 Setting up Python virtual environment...
+📦 Installing frontend dependencies...
+──────────────────────────────────────────
+ Backend  →  http://localhost:8000
+ Frontend →  http://localhost:5173
+ API Docs →  http://localhost:8000/docs
+──────────────────────────────────────────
+```
 
-## Why
-
-Audit season was three weeks of someone walking floor-to-floor with a
-laptop, asking "is that monitor yours?" The hardware list lived in
-Excel. Nothing reconciled. Building the system once is cheaper than
-doing the audit by hand a third time.
+Default admin login is in `start.sh`. **Change it on first run.**
 
 ## Repo layout
 
 ```
 fams/
-  backend/     FastAPI app
-    app/
+  backend/
+    app/                FastAPI routers, models, services
     requirements.txt
-  frontend/    React + Vite SPA
-    src/
+  frontend/
+    src/                React + Vite SPA
     package.json
-  start.sh     Boot both halves
-FAMS_PRD_v1.docx   Original product spec
+  start.sh              boots both halves with one command
+FAMS_PRD_v1.docx        original product spec, kept for context
 ```
 
-## Status
+## Honest status
 
-Internal MVP. Not hardened — auth is JWT but the secret rotation
-story is "manual." Don't expose to the public internet without a
-reverse proxy + proper secret management. Good enough to replace
-the spreadsheet for a 200-person company.
+Internal MVP. Good enough to replace the spreadsheet at a 200-person
+company. NOT hardened for the public internet:
+
+- JWT signing key is `.env`, no rotation story
+- No CSRF on the backend (assumed same-origin SPA)
+- File upload (asset photos) writes to local disk; no S3
+- The audit reminder uses local SMTP — replace with SES/Sendgrid
+  for prod
+
+If you fork this, lock down the deployment before pointing DNS at it.
+
+## Why I built it
+
+The audit was the third complete waste of the IT lead's quarter. Once
+the spreadsheet exists, it stops being accurate. Once the system
+exists, it just works. Building once is cheaper than auditing twice.
